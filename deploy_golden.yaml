@@ -1,0 +1,133 @@
+
+---
+
+- name: Configure Golden State on Router
+
+  hosts: routers
+
+  gather_facts: false
+
+  vars_files:
+
+    - desired_state.yaml
+
+
+
+  tasks:
+
+    - name: Configure router hostname and syslog
+
+      cisco.ios.ios_config:
+
+        lines:
+
+          - "hostname {{ inventory_hostname }}-{{ npm_xyz }}"
+
+          - "logging host {{ syslog_server }}"
+
+      notify: Save Running Config
+
+
+
+    - name: Configure protected loopback
+
+      cisco.ios.ios_interfaces:
+
+        config:
+
+          - name: "{{ router_policy.loopback.name }}"
+
+            description: "{{ router_policy.loopback.description }}"
+
+            enabled: true
+
+        state: merged
+
+      notify: Save Running Config
+
+
+
+    - name: Configure loopback IP address
+
+      cisco.ios.ios_l3_interfaces:
+
+        config:
+
+          - name: "{{ router_policy.loopback.name }}"
+
+            ipv4:
+
+              - address: "{{ router_policy.loopback.ip }}/32"
+
+        state: merged
+
+      notify: Save Running Config
+
+
+
+  handlers:
+
+    - name: Save Running Config
+
+      cisco.ios.ios_config:
+
+        save_when: modified
+
+
+
+
+
+- name: Configure Golden State on Switches
+
+  hosts: switches
+
+  gather_facts: false
+
+  vars_files:
+
+    - desired_state.yaml
+
+
+
+  tasks:
+
+    - name: Configure switch hostname and syslog
+
+      cisco.ios.ios_config:
+
+        lines:
+
+          - "hostname {{ inventory_hostname }}-{{ npm_xyz }}"
+
+          - "logging host {{ syslog_server }}"
+
+      notify: Save Running Config
+
+
+
+    - name: Configure Guardian VLAN
+
+      cisco.ios.ios_vlans:
+
+        config:
+
+          - vlan_id: "{{ switch_policy.vlan.id }}"
+
+            name: "{{ switch_policy.vlan.name }}"
+
+            state: active
+
+        state: merged
+
+      notify: Save Running Config
+
+
+
+  handlers:
+
+    - name: Save Running Config
+
+      cisco.ios.ios_config:
+
+        save_when: modified
+
